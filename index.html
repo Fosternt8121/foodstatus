@@ -168,10 +168,10 @@
 <div class="input-card">
   <label>Что съел?</label>
   <div class="input-row">
-    <input type="text" id="foodInput" placeholder="Например: гречка с курицей 250 г" onkeydown="if(event.key==='Enter')addFood()">
+    <input type="text" id="foodInput" placeholder="Например: макароны с сосисками 300 г" onkeydown="if(event.key==='Enter')addFood()">
   </div>
   <button class="add-btn" onclick="addFood()">Добавить</button>
-  <div class="hint">Пиши название и примерный вес. Примеры: «два яйца», «творог 200 г», «кофе с молоком»</div>
+  <div class="hint">Пиши через запятую или союз "с" (например: гречка с курицей 250 г)</div>
 </div>
 
 <div class="advice-card">
@@ -229,7 +229,6 @@
 
 <script>
 // ============ БАЗА ПРОДУКТОВ (на 100 г) ============
-// cal, p, f, c, price (ориентировочная цена за 100 г в Eurospar, ₽)
 const FOOD_DB = {
   'гречка': { cal: 110, p: 4, f: 1, c: 20, price: 12 },
   'гречка отварная': { cal: 110, p: 4, f: 1, c: 20, price: 12 },
@@ -244,6 +243,8 @@ const FOOD_DB = {
   'хлеб': { cal: 250, p: 8, f: 2, c: 48, price: 20 },
   'хлеб белый': { cal: 250, p: 8, f: 2, c: 48, price: 20 },
   'хлеб ржаной': { cal: 190, p: 6.5, f: 1, c: 40, price: 18 },
+  'пельмени': { cal: 250, p: 12, f: 10, c: 28, price: 30 },
+
   'курица': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
   'куриная грудка': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
   'куриное филе': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
@@ -262,6 +263,16 @@ const FOOD_DB = {
   'молоко': { cal: 60, p: 3, f: 3.2, c: 4.7, price: 10 },
   'кефир': { cal: 55, p: 3, f: 3, c: 4, price: 10 },
   'йогурт': { cal: 80, p: 5, f: 3, c: 8, price: 25 },
+  'сосиски': { cal: 260, p: 11, f: 23, c: 2, price: 40 },
+  'сардельки': { cal: 280, p: 12, f: 24, c: 2, price: 40 },
+  'колбаса': { cal: 300, p: 13, f: 27, c: 2, price: 50 },
+  'ветчина': { cal: 180, p: 20, f: 10, c: 1, price: 60 },
+  'бекон': { cal: 500, p: 20, f: 45, c: 1, price: 70 },
+  'котлета': { cal: 250, p: 15, f: 18, c: 10, price: 40 },
+  'котлеты': { cal: 250, p: 15, f: 18, c: 10, price: 40 },
+  'фарш': { cal: 250, p: 20, f: 18, c: 0, price: 40 },
+  'креветки': { cal: 100, p: 20, f: 1, c: 0, price: 80 },
+
   'овощи': { cal: 30, p: 1.5, f: 0.3, c: 5, price: 8 },
   'салат': { cal: 20, p: 1, f: 0.2, c: 3, price: 15 },
   'огурец': { cal: 15, p: 0.8, f: 0.1, c: 3, price: 8 },
@@ -270,10 +281,19 @@ const FOOD_DB = {
   'морковь': { cal: 35, p: 1.3, f: 0.1, c: 7, price: 5 },
   'лук': { cal: 40, p: 1.7, f: 0.1, c: 9, price: 5 },
   'брокколи': { cal: 34, p: 2.8, f: 0.4, c: 7, price: 25 },
+  'кабачок': { cal: 20, p: 0.6, f: 0.3, c: 4, price: 10 },
+  'баклажан': { cal: 25, p: 1.2, f: 0.1, c: 6, price: 12 },
+  'перец': { cal: 27, p: 1, f: 0, c: 6, price: 15 },
+  'грибы': { cal: 22, p: 3.2, f: 0.7, c: 1, price: 30 },
+
   'яблоко': { cal: 52, p: 0.4, f: 0.2, c: 14, price: 15 },
   'банан': { cal: 96, p: 1.5, f: 0.2, c: 21, price: 15 },
   'апельсин': { cal: 47, p: 0.9, f: 0.1, c: 12, price: 15 },
   'груша': { cal: 57, p: 0.4, f: 0.1, c: 15, price: 15 },
+  'виноград': { cal: 69, p: 0.6, f: 0.2, c: 17, price: 20 },
+  'клубника': { cal: 32, p: 0.8, f: 0.4, c: 7, price: 30 },
+  'лимон': { cal: 29, p: 1.1, f: 0.3, c: 9, price: 15 },
+
   'масло': { cal: 748, p: 0.6, f: 82.5, c: 0.9, price: 100 },
   'масло сливочное': { cal: 748, p: 0.6, f: 82.5, c: 0.9, price: 100 },
   'масло растительное': { cal: 900, p: 0, f: 100, c: 0, price: 15 },
@@ -283,8 +303,7 @@ const FOOD_DB = {
   'кофе с молоком': { cal: 35, p: 1.5, f: 1.5, c: 3, price: 15 },
   'соус': { cal: 300, p: 1, f: 30, c: 5, price: 30 },
   'майонез': { cal: 600, p: 1, f: 65, c: 2, price: 20 },
-  'колбаса': { cal: 300, p: 13, f: 27, c: 2, price: 50 },
-  'сосиски': { cal: 260, p: 11, f: 23, c: 2, price: 40 },
+  'кетчуп': { cal: 100, p: 1, f: 0, c: 25, price: 15 },
   'печенье': { cal: 450, p: 6, f: 20, c: 65, price: 30 },
   'шоколад': { cal: 550, p: 5, f: 35, c: 55, price: 80 },
   'конфета': { cal: 400, p: 3, f: 15, c: 70, price: 50 },
@@ -294,9 +313,13 @@ const FOOD_DB = {
   'шаурма': { cal: 250, p: 12, f: 12, c: 22, price: 35 },
   'суп': { cal: 50, p: 2, f: 2, c: 6, price: 15 },
   'борщ': { cal: 60, p: 2, f: 2, c: 8, price: 15 },
+  'сырники': { cal: 250, p: 12, f: 10, c: 30, price: 40 },
+  'блины': { cal: 200, p: 6, f: 8, c: 28, price: 20 },
+  'оладьи': { cal: 220, p: 5, f: 10, c: 28, price: 20 },
+  'рисовая каша': { cal: 100, p: 2, f: 1, c: 20, price: 12 },
+  'манная каша': { cal: 110, p: 3, f: 2, c: 20, price: 12 },
 };
 
-// ============ РЕЦЕПТЫ (с ценами Eurospar) ============
 const RECIPES = [
   { name: 'Омлет с овощами', desc: '2 яйца (20₽) + помидор (15₽) + масло (5₽). 5 минут.', macros: '~250 ккал, 14г белка', price: '~40 ₽' },
   { name: 'Гречка с куриной грудкой', desc: '100г гречки (12₽) + 150г грудки (52₽). Варить 15 мин.', macros: '~350 ккал, 35г белка', price: '~64 ₽' },
@@ -306,45 +329,35 @@ const RECIPES = [
   { name: 'Салат: капуста + морковь + масло', desc: 'Капуста (10₽), морковь (5₽), ложка масла (5₽).', macros: '~100 ккал, 2г белка', price: '~20 ₽' },
 ];
 
-// ============ ЛОГИКА ПРИЛОЖЕНИЯ ============
-
-// Загрузка данных
 let settings = JSON.parse(localStorage.getItem('food_settings')) || null;
 let todayFood = JSON.parse(localStorage.getItem('food_today')) || [];
 let todayDate = new Date().toISOString().split('T')[0];
 
-// Сброс еды при смене дня
 if (localStorage.getItem('food_date') !== todayDate) {
   todayFood = [];
   localStorage.setItem('food_today', JSON.stringify(todayFood));
   localStorage.setItem('food_date', todayDate);
 }
 
-// Нормы
 let norm = { cal: 0, p: 0, f: 0, c: 0 };
 
 function calculateNorm() {
   if (!settings) return;
   const { weight, height, age, gender, goal } = settings;
   
-  // Формула Миффлина-Сан Жеора
   let bmr = 10 * weight + 6.25 * height - 5 * age;
   bmr += gender === 'male' ? 5 : -161;
   
-  // Коэффициент активности (средний 1.375)
   let tdee = bmr * 1.375;
   
-  // Корректировка под цель
   if (goal === 'lose') tdee *= 0.8;
   else if (goal === 'gain') tdee *= 1.15;
   
   norm.cal = Math.round(tdee);
-  // БЖУ: 30/25/45
   norm.p = Math.round((norm.cal * 0.3) / 4);
   norm.f = Math.round((norm.cal * 0.25) / 9);
   norm.c = Math.round((norm.cal * 0.45) / 4);
 
-  // Отображение норм
   document.getElementById('normCal').textContent = norm.cal;
   document.getElementById('normProtein').textContent = norm.p;
   document.getElementById('normFat').textContent = norm.f;
@@ -353,51 +366,66 @@ function calculateNorm() {
   updateProgress();
 }
 
-// Парсер ввода
+// Умный парсер: разбивает текст на несколько продуктов
 function parseFoodInput(text) {
   const lower = text.toLowerCase();
-  let grams = 100; // по умолчанию
+  let grams = 100; 
   
-  // Ищем вес (число + г/гр/грамм)
   const weightMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:г|гр|грамм|кг|килограмм)/);
   if (weightMatch) {
     let val = parseFloat(weightMatch[1].replace(',', '.'));
     if (lower.includes('кг') || lower.includes('килограмм')) val *= 1000;
     grams = val;
   } else {
-    // Ищем просто число в конце (например "гречка 200")
-    const numMatch = lower.match(/(\d+)$/);
+    const numMatch = lower.match(/(\d+)\s*$/);
     if (numMatch) grams = parseInt(numMatch[1]);
   }
+
+  let cleanText = lower.replace(/\d+(?:[.,]\d+)?\s*(?:г|гр|грамм|кг|килограмм)?/g, '');
   
-  // Ищем продукт в базе (самое длинное совпадение)
-  let foundProduct = null;
+  const parts = cleanText.split(/\s+с\s+|\s+и\s+|,\s*|\s+и\s+/).map(s => s.trim()).filter(Boolean);
+  
+  let foundProducts = [];
+  
+  if (parts.length > 1) {
+    for (const part of parts) {
+      let found = null;
+      let maxLen = 0;
+      for (const key of Object.keys(FOOD_DB)) {
+        if (part.includes(key) && key.length > maxLen) {
+          found = key;
+          maxLen = key.length;
+        }
+      }
+      if (found) foundProducts.push(found);
+    }
+    if (foundProducts.length > 0) {
+      return foundProducts.map(prod => ({ product: prod, grams: Math.round(grams / foundProducts.length) }));
+    }
+  }
+  
+  let found = null;
   let maxLen = 0;
-  
-  const cleanText = lower.replace(/\d+(?:[.,]\d+)?\s*(?:г|гр|грамм|кг|килограмм)?/g, '').trim();
-  
   for (const key of Object.keys(FOOD_DB)) {
     if (cleanText.includes(key) && key.length > maxLen) {
-      foundProduct = key;
+      found = key;
       maxLen = key.length;
     }
   }
   
-  // Если не нашли точное — ищем по словам
-  if (!foundProduct) {
-    const words = cleanText.split(/\s+/);
-    for (const word of words) {
-      for (const key of Object.keys(FOOD_DB)) {
-        if (key.includes(word) && word.length > 2) {
-          foundProduct = key;
-          break;
-        }
+  if (found) return [{ product: found, grams: grams }];
+  
+  const words = cleanText.split(/\s+/);
+  for (const word of words) {
+    if (word.length < 3) continue;
+    for (const key of Object.keys(FOOD_DB)) {
+      if (key.includes(word)) {
+        return [{ product: key, grams: grams }];
       }
-      if (foundProduct) break;
     }
   }
   
-  return { product: foundProduct, grams, original: text };
+  return []; 
 }
 
 function addFood() {
@@ -405,15 +433,14 @@ function addFood() {
   const text = input.value.trim();
   if (!text) return;
   
-  const parsed = parseFoodInput(text);
+  const parsedList = parseFoodInput(text);
   
-  if (!parsed.product) {
-    // Если не нашли продукт, добавляем как "Другое" с 100 ккал
+  if (parsedList.length === 0) {
     const item = {
       name: text,
-      grams: parsed.grams,
-      cal: Math.round(parsed.grams * 1), // примерно
-      p: 0, f: 0, c: 0,
+      grams: 100,
+      cal: 150, 
+      p: 5, f: 5, c: 15,
       price: 0
     };
     todayFood.push(item);
@@ -421,21 +448,24 @@ function addFood() {
     saveAndRender();
     return;
   }
+
+  parsedList.forEach(parsed => {
+    const db = FOOD_DB[parsed.product];
+    const k = parsed.grams / 100;
+    
+    const item = {
+      name: parsed.product.charAt(0).toUpperCase() + parsed.product.slice(1),
+      grams: parsed.grams,
+      cal: Math.round(db.cal * k),
+      p: +(db.p * k).toFixed(1),
+      f: +(db.f * k).toFixed(1),
+      c: +(db.c * k).toFixed(1),
+      price: +(db.price * k).toFixed(1)
+    };
+    
+    todayFood.push(item);
+  });
   
-  const db = FOOD_DB[parsed.product];
-  const k = parsed.grams / 100;
-  
-  const item = {
-    name: parsed.product.charAt(0).toUpperCase() + parsed.product.slice(1),
-    grams: parsed.grams,
-    cal: Math.round(db.cal * k),
-    p: +(db.p * k).toFixed(1),
-    f: +(db.f * k).toFixed(1),
-    c: +(db.c * k).toFixed(1),
-    price: +(db.price * k).toFixed(1)
-  };
-  
-  todayFood.push(item);
   input.value = '';
   saveAndRender();
 }
@@ -461,7 +491,6 @@ function updateProgress() {
     totalC += item.c;
   });
   
-  // Калории
   const calPct = Math.min(100, Math.round((totalCal / norm.cal) * 100));
   document.getElementById('progCal').textContent = `${totalCal} / ${norm.cal}`;
   const barCal = document.getElementById('barCal');
@@ -469,7 +498,6 @@ function updateProgress() {
   barCal.className = 'progress-bar cal' + (totalCal > norm.cal ? ' over' : '');
   document.getElementById('progCal').className = 'pval' + (totalCal > norm.cal ? ' over' : '');
   
-  // Белки
   const pPct = Math.min(100, Math.round((totalP / norm.p) * 100));
   document.getElementById('progProtein').textContent = `${Math.round(totalP)} / ${norm.p} г`;
   const barP = document.getElementById('barProtein');
@@ -477,7 +505,6 @@ function updateProgress() {
   barP.className = 'progress-bar protein' + (totalP > norm.p ? ' over' : '');
   document.getElementById('progProtein').className = 'pval' + (totalP > norm.p ? ' over' : (totalP >= norm.p * 0.8 ? ' ok' : ''));
   
-  // Жиры
   const fPct = Math.min(100, Math.round((totalF / norm.f) * 100));
   document.getElementById('progFat').textContent = `${Math.round(totalF)} / ${norm.f} г`;
   const barF = document.getElementById('barFat');
@@ -485,7 +512,6 @@ function updateProgress() {
   barF.className = 'progress-bar fat' + (totalF > norm.f ? ' over' : '');
   document.getElementById('progFat').className = 'pval' + (totalF > norm.f ? ' over' : '');
   
-  // Углеводы
   const cPct = Math.min(100, Math.round((totalC / norm.c) * 100));
   document.getElementById('progCarb').textContent = `${Math.round(totalC)} / ${norm.c} г`;
   const barC = document.getElementById('barCarb');
@@ -534,37 +560,31 @@ function renderAdvice() {
     return;
   }
   
-  // Калории
   if (totalCal > norm.cal) {
     advice.push(`<div class="advice-item">🚨 Калорий перебор: <b>${totalCal} из ${norm.cal}</b>. На ужин лучше что-то лёгкое (салат, творог, кефир).</div>`);
   } else if (totalCal < norm.cal * 0.5) {
     advice.push(`<div class="advice-item">🍽 Калорий пока мало (${totalCal} из ${norm.cal}). Не забывай есть, иначе замедлится метаболизм.</div>`);
   }
   
-  // Белки
   if (totalP < norm.p * 0.7) {
     advice.push(`<div class="advice-item">💪 Белка маловато (${Math.round(totalP)}г из ${norm.p}г). Добавь яйца, творог или куриную грудку. Это дешёвые источники белка.</div>`);
   } else if (totalP > norm.p * 1.2) {
     advice.push(`<div class="advice-item">🥩 Белка много (${Math.round(totalP)}г). Это не страшно, но не забывай про воду и овощи.</div>`);
   }
   
-  // Жиры
   if (totalF > norm.f * 1.1) {
     advice.push(`<div class="advice-item">🧈 Жиров перебор (${Math.round(totalF)}г из ${norm.f}г). Убери майонез, масло и колбасу в пользу овощей.</div>`);
   }
   
-  // Углеводы
   if (totalC > norm.c * 1.1) {
     advice.push(`<div class="advice-item">🍚 Углеводов много (${Math.round(totalC)}г из ${norm.c}г). Попробуй заменить хлеб/макароны на гречку или овощи.</div>`);
   }
   
-  // Овощи
   const hasVeggies = todayFood.some(item => ['овощи', 'салат', 'огурец', 'помидор', 'капуста', 'морковь', 'брокколи'].some(k => item.name.toLowerCase().includes(k)));
   if (!hasVeggies) {
     advice.push(`<div class="advice-item">🥦 Сегодня нет овощей. Добавь хотя бы салат из капусты и моркови — это дешево (~20₽) и помогает пищеварению.</div>`);
   }
   
-  // Вода (напоминание)
   advice.push(`<div class="advice-item">💧 Не забудь выпить стакан воды перед следующим приёмом пищи.</div>`);
   
   list.innerHTML = advice.join('');
@@ -581,8 +601,6 @@ function renderRecipes() {
     </div>
   `).join('');
 }
-
-// ============ НАСТРОЙКИ ============
 
 function openSettings() {
   document.getElementById('setWeight').value = settings.weight;
@@ -612,17 +630,13 @@ function saveSettings() {
   closeSettings();
 }
 
-// ============ ИНИЦИАЛИЗАЦИЯ ============
-
 function init() {
   renderRecipes();
   renderEaten();
   renderAdvice();
   
   if (!settings) {
-    // Первый запуск — просим данные
     document.getElementById('settingsPanel').classList.add('show');
-    // Ставим дефолтные значения
     document.getElementById('setWeight').value = 70;
     document.getElementById('setHeight').value = 175;
     document.getElementById('setAge').value = 25;
