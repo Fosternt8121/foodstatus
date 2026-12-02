@@ -65,7 +65,7 @@
     background: #2563eb; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
   }
   .add-btn:active { background: #1d4ed8; }
-  .hint { font-size: 11px; color: #666; margin-top: 8px; text-align: center; }
+  .hint { font-size: 11px; color: #666; margin-top: 8px; text-align: center; line-height: 1.4; }
   .advice-card { background: #1c1c22; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   .advice-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #fbbf24; }
   .advice-item { font-size: 13px; line-height: 1.5; color: #ccc; padding: 8px 0; border-bottom: 1px solid #2a2a32; }
@@ -168,10 +168,10 @@
 <div class="input-card">
   <label>Что съел?</label>
   <div class="input-row">
-    <input type="text" id="foodInput" placeholder="Например: макароны с сосисками 300 г" onkeydown="if(event.key==='Enter')addFood()">
+    <input type="text" id="foodInput" placeholder="Например: макароны с сосисками" onkeydown="if(event.key==='Enter')addFood()">
   </div>
   <button class="add-btn" onclick="addFood()">Добавить</button>
-  <div class="hint">Пиши через запятую или союз "с" (например: гречка с курицей 250 г)</div>
+  <div class="hint">Можно писать без граммов — подставлю среднюю порцию.<br>Или укажи штуки: «2 яйца», «1 банан». Или граммы: «рис 200 г».</div>
 </div>
 
 <div class="advice-card">
@@ -227,96 +227,98 @@
 </div>
 
 <script>
-// ============ БАЗА ПРОДУКТОВ (на 100 г) ============
+// ============ БАЗА ПРОДУКТОВ ============
+// defaultWeight - средняя порция в граммах (если не указан вес)
+// unitWeight - вес 1 штуки (если указано количество штук)
 const FOOD_DB = {
-  'гречка': { cal: 110, p: 4, f: 1, c: 20, price: 12 },
-  'гречка отварная': { cal: 110, p: 4, f: 1, c: 20, price: 12 },
-  'рис': { cal: 130, p: 2.5, f: 0.3, c: 28, price: 15 },
-  'рис отварной': { cal: 130, p: 2.5, f: 0.3, c: 28, price: 15 },
-  'макароны': { cal: 150, p: 5, f: 1, c: 30, price: 13 },
-  'макароны отварные': { cal: 150, p: 5, f: 1, c: 30, price: 13 },
-  'картофель': { cal: 80, p: 2, f: 0.4, c: 17, price: 5 },
-  'картошка': { cal: 80, p: 2, f: 0.4, c: 17, price: 5 },
-  'овсянка': { cal: 100, p: 3, f: 2, c: 17, price: 10 },
-  'овсяная каша': { cal: 100, p: 3, f: 2, c: 17, price: 10 },
-  'хлеб': { cal: 250, p: 8, f: 2, c: 48, price: 20 },
-  'хлеб белый': { cal: 250, p: 8, f: 2, c: 48, price: 20 },
-  'хлеб ржаной': { cal: 190, p: 6.5, f: 1, c: 40, price: 18 },
-  'пельмени': { cal: 250, p: 12, f: 10, c: 28, price: 30 },
+  'гречка': { cal: 110, p: 4, f: 1, c: 20, price: 12, defaultWeight: 200 },
+  'гречка отварная': { cal: 110, p: 4, f: 1, c: 20, price: 12, defaultWeight: 200 },
+  'рис': { cal: 130, p: 2.5, f: 0.3, c: 28, price: 15, defaultWeight: 200 },
+  'рис отварной': { cal: 130, p: 2.5, f: 0.3, c: 28, price: 15, defaultWeight: 200 },
+  'макароны': { cal: 150, p: 5, f: 1, c: 30, price: 13, defaultWeight: 250 },
+  'макароны отварные': { cal: 150, p: 5, f: 1, c: 30, price: 13, defaultWeight: 250 },
+  'картофель': { cal: 80, p: 2, f: 0.4, c: 17, price: 5, defaultWeight: 200 },
+  'картошка': { cal: 80, p: 2, f: 0.4, c: 17, price: 5, defaultWeight: 200 },
+  'овсянка': { cal: 100, p: 3, f: 2, c: 17, price: 10, defaultWeight: 250 },
+  'овсяная каша': { cal: 100, p: 3, f: 2, c: 17, price: 10, defaultWeight: 250 },
+  'хлеб': { cal: 250, p: 8, f: 2, c: 48, price: 20, unitWeight: 30 },
+  'хлеб белый': { cal: 250, p: 8, f: 2, c: 48, price: 20, unitWeight: 30 },
+  'хлеб ржаной': { cal: 190, p: 6.5, f: 1, c: 40, price: 18, unitWeight: 30 },
+  'пельмени': { cal: 250, p: 12, f: 10, c: 28, price: 30, defaultWeight: 250 },
 
-  'курица': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
-  'куриная грудка': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
-  'куриное филе': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
-  'куриное бедро': { cal: 180, p: 25, f: 8, c: 0, price: 25 },
-  'индейка': { cal: 150, p: 29, f: 3, c: 0, price: 40 },
-  'говядина': { cal: 200, p: 26, f: 10, c: 0, price: 50 },
-  'свинина': { cal: 260, p: 26, f: 17, c: 0, price: 40 },
-  'рыба': { cal: 140, p: 20, f: 6, c: 0, price: 30 },
-  'лосось': { cal: 200, p: 20, f: 13, c: 0, price: 80 },
-  'минтай': { cal: 80, p: 17, f: 1, c: 0, price: 20 },
-  'яйцо': { cal: 78, p: 6, f: 5, c: 1, price: 10 },
-  'яйца': { cal: 78, p: 6, f: 5, c: 1, price: 10 },
-  'творог': { cal: 100, p: 18, f: 1, c: 3, price: 35 },
-  'творог 5%': { cal: 120, p: 17, f: 5, c: 3, price: 40 },
-  'сыр': { cal: 350, p: 25, f: 27, c: 0, price: 90 },
-  'молоко': { cal: 60, p: 3, f: 3.2, c: 4.7, price: 10 },
-  'кефир': { cal: 55, p: 3, f: 3, c: 4, price: 10 },
-  'йогурт': { cal: 80, p: 5, f: 3, c: 8, price: 25 },
-  'сосиски': { cal: 260, p: 11, f: 23, c: 2, price: 40 },
-  'сардельки': { cal: 280, p: 12, f: 24, c: 2, price: 40 },
-  'колбаса': { cal: 300, p: 13, f: 27, c: 2, price: 50 },
-  'ветчина': { cal: 180, p: 20, f: 10, c: 1, price: 60 },
-  'бекон': { cal: 500, p: 20, f: 45, c: 1, price: 70 },
-  'котлета': { cal: 250, p: 15, f: 18, c: 10, price: 40 },
-  'котлеты': { cal: 250, p: 15, f: 18, c: 10, price: 40 },
-  'фарш': { cal: 250, p: 20, f: 18, c: 0, price: 40 },
-  'креветки': { cal: 100, p: 20, f: 1, c: 0, price: 80 },
+  'курица': { cal: 165, p: 31, f: 3.6, c: 0, price: 35, defaultWeight: 150 },
+  'куриная грудка': { cal: 165, p: 31, f: 3.6, c: 0, price: 35, defaultWeight: 150 },
+  'куриное филе': { cal: 165, p: 31, f: 3.6, c: 0, price: 35, defaultWeight: 150 },
+  'куриное бедро': { cal: 180, p: 25, f: 8, c: 0, price: 25, defaultWeight: 150 },
+  'индейка': { cal: 150, p: 29, f: 3, c: 0, price: 40, defaultWeight: 150 },
+  'говядина': { cal: 200, p: 26, f: 10, c: 0, price: 50, defaultWeight: 150 },
+  'свинина': { cal: 260, p: 26, f: 17, c: 0, price: 40, defaultWeight: 150 },
+  'рыба': { cal: 140, p: 20, f: 6, c: 0, price: 30, defaultWeight: 180 },
+  'лосось': { cal: 200, p: 20, f: 13, c: 0, price: 80, defaultWeight: 150 },
+  'минтай': { cal: 80, p: 17, f: 1, c: 0, price: 20, defaultWeight: 180 },
+  'яйцо': { cal: 78, p: 6, f: 5, c: 1, price: 10, unitWeight: 60 },
+  'яйца': { cal: 78, p: 6, f: 5, c: 1, price: 10, unitWeight: 60 },
+  'творог': { cal: 100, p: 18, f: 1, c: 3, price: 35, defaultWeight: 200 },
+  'творог 5%': { cal: 120, p: 17, f: 5, c: 3, price: 40, defaultWeight: 200 },
+  'сыр': { cal: 350, p: 25, f: 27, c: 0, price: 90, defaultWeight: 30 },
+  'молоко': { cal: 60, p: 3, f: 3.2, c: 4.7, price: 10, defaultWeight: 200 },
+  'кефир': { cal: 55, p: 3, f: 3, c: 4, price: 10, defaultWeight: 250 },
+  'йогурт': { cal: 80, p: 5, f: 3, c: 8, price: 25, unitWeight: 125 },
+  'сосиски': { cal: 260, p: 11, f: 23, c: 2, price: 40, unitWeight: 50 },
+  'сардельки': { cal: 280, p: 12, f: 24, c: 2, price: 40, unitWeight: 80 },
+  'колбаса': { cal: 300, p: 13, f: 27, c: 2, price: 50, defaultWeight: 50 },
+  'ветчина': { cal: 180, p: 20, f: 10, c: 1, price: 60, defaultWeight: 50 },
+  'бекон': { cal: 500, p: 20, f: 45, c: 1, price: 70, defaultWeight: 30 },
+  'котлета': { cal: 250, p: 15, f: 18, c: 10, price: 40, unitWeight: 80 },
+  'котлеты': { cal: 250, p: 15, f: 18, c: 10, price: 40, unitWeight: 80 },
+  'фарш': { cal: 250, p: 20, f: 18, c: 0, price: 40, defaultWeight: 200 },
+  'креветки': { cal: 100, p: 20, f: 1, c: 0, price: 80, defaultWeight: 100 },
 
-  'овощи': { cal: 30, p: 1.5, f: 0.3, c: 5, price: 8 },
-  'салат': { cal: 20, p: 1, f: 0.2, c: 3, price: 15 },
-  'огурец': { cal: 15, p: 0.8, f: 0.1, c: 3, price: 8 },
-  'помидор': { cal: 20, p: 0.8, f: 0.2, c: 4, price: 10 },
-  'капуста': { cal: 28, p: 1.8, f: 0.1, c: 5, price: 5 },
-  'морковь': { cal: 35, p: 1.3, f: 0.1, c: 7, price: 5 },
-  'лук': { cal: 40, p: 1.7, f: 0.1, c: 9, price: 5 },
-  'брокколи': { cal: 34, p: 2.8, f: 0.4, c: 7, price: 25 },
-  'кабачок': { cal: 20, p: 0.6, f: 0.3, c: 4, price: 10 },
-  'баклажан': { cal: 25, p: 1.2, f: 0.1, c: 6, price: 12 },
-  'перец': { cal: 27, p: 1, f: 0, c: 6, price: 15 },
-  'грибы': { cal: 22, p: 3.2, f: 0.7, c: 1, price: 30 },
+  'овощи': { cal: 30, p: 1.5, f: 0.3, c: 5, price: 8, defaultWeight: 200 },
+  'салат': { cal: 20, p: 1, f: 0.2, c: 3, price: 15, defaultWeight: 150 },
+  'огурец': { cal: 15, p: 0.8, f: 0.1, c: 3, price: 8, unitWeight: 100 },
+  'помидор': { cal: 20, p: 0.8, f: 0.2, c: 4, price: 10, unitWeight: 100 },
+  'капуста': { cal: 28, p: 1.8, f: 0.1, c: 5, price: 5, defaultWeight: 150 },
+  'морковь': { cal: 35, p: 1.3, f: 0.1, c: 7, price: 5, unitWeight: 80 },
+  'лук': { cal: 40, p: 1.7, f: 0.1, c: 9, price: 5, unitWeight: 80 },
+  'брокколи': { cal: 34, p: 2.8, f: 0.4, c: 7, price: 25, defaultWeight: 150 },
+  'кабачок': { cal: 20, p: 0.6, f: 0.3, c: 4, price: 10, defaultWeight: 200 },
+  'баклажан': { cal: 25, p: 1.2, f: 0.1, c: 6, price: 12, defaultWeight: 200 },
+  'перец': { cal: 27, p: 1, f: 0, c: 6, price: 15, unitWeight: 100 },
+  'грибы': { cal: 22, p: 3.2, f: 0.7, c: 1, price: 30, defaultWeight: 100 },
 
-  'яблоко': { cal: 52, p: 0.4, f: 0.2, c: 14, price: 15 },
-  'банан': { cal: 96, p: 1.5, f: 0.2, c: 21, price: 15 },
-  'апельсин': { cal: 47, p: 0.9, f: 0.1, c: 12, price: 15 },
-  'груша': { cal: 57, p: 0.4, f: 0.1, c: 15, price: 15 },
-  'виноград': { cal: 69, p: 0.6, f: 0.2, c: 17, price: 20 },
-  'клубника': { cal: 32, p: 0.8, f: 0.4, c: 7, price: 30 },
-  'лимон': { cal: 29, p: 1.1, f: 0.3, c: 9, price: 15 },
+  'яблоко': { cal: 52, p: 0.4, f: 0.2, c: 14, price: 15, unitWeight: 150 },
+  'банан': { cal: 96, p: 1.5, f: 0.2, c: 21, price: 15, unitWeight: 120 },
+  'апельсин': { cal: 47, p: 0.9, f: 0.1, c: 12, price: 15, unitWeight: 150 },
+  'груша': { cal: 57, p: 0.4, f: 0.1, c: 15, price: 15, unitWeight: 150 },
+  'виноград': { cal: 69, p: 0.6, f: 0.2, c: 17, price: 20, defaultWeight: 100 },
+  'клубника': { cal: 32, p: 0.8, f: 0.4, c: 7, price: 30, defaultWeight: 100 },
+  'лимон': { cal: 29, p: 1.1, f: 0.3, c: 9, price: 15, unitWeight: 50 },
 
-  'масло': { cal: 748, p: 0.6, f: 82.5, c: 0.9, price: 100 },
-  'масло сливочное': { cal: 748, p: 0.6, f: 82.5, c: 0.9, price: 100 },
-  'масло растительное': { cal: 900, p: 0, f: 100, c: 0, price: 15 },
-  'сахар': { cal: 400, p: 0, f: 0, c: 100, price: 8 },
-  'кофе': { cal: 2, p: 0.1, f: 0, c: 0, price: 5 },
-  'чай': { cal: 1, p: 0, f: 0, c: 0, price: 2 },
-  'кофе с молоком': { cal: 35, p: 1.5, f: 1.5, c: 3, price: 15 },
-  'соус': { cal: 300, p: 1, f: 30, c: 5, price: 30 },
-  'майонез': { cal: 600, p: 1, f: 65, c: 2, price: 20 },
-  'кетчуп': { cal: 100, p: 1, f: 0, c: 25, price: 15 },
-  'печенье': { cal: 450, p: 6, f: 20, c: 65, price: 30 },
-  'шоколад': { cal: 550, p: 5, f: 35, c: 55, price: 80 },
-  'конфета': { cal: 400, p: 3, f: 15, c: 70, price: 50 },
-  'мороженое': { cal: 220, p: 3, f: 12, c: 25, price: 40 },
-  'пицца': { cal: 270, p: 11, f: 10, c: 33, price: 40 },
-  'бургер': { cal: 300, p: 15, f: 15, c: 28, price: 50 },
-  'шаурма': { cal: 250, p: 12, f: 12, c: 22, price: 35 },
-  'суп': { cal: 50, p: 2, f: 2, c: 6, price: 15 },
-  'борщ': { cal: 60, p: 2, f: 2, c: 8, price: 15 },
-  'сырники': { cal: 250, p: 12, f: 10, c: 30, price: 40 },
-  'блины': { cal: 200, p: 6, f: 8, c: 28, price: 20 },
-  'оладьи': { cal: 220, p: 5, f: 10, c: 28, price: 20 },
-  'рисовая каша': { cal: 100, p: 2, f: 1, c: 20, price: 12 },
-  'манная каша': { cal: 110, p: 3, f: 2, c: 20, price: 12 },
+  'масло': { cal: 748, p: 0.6, f: 82.5, c: 0.9, price: 100, unitWeight: 10 },
+  'масло сливочное': { cal: 748, p: 0.6, f: 82.5, c: 0.9, price: 100, unitWeight: 10 },
+  'масло растительное': { cal: 900, p: 0, f: 100, c: 0, price: 15, unitWeight: 10 },
+  'сахар': { cal: 400, p: 0, f: 0, c: 100, price: 8, unitWeight: 5 },
+  'кофе': { cal: 2, p: 0.1, f: 0, c: 0, price: 5, defaultWeight: 200 },
+  'чай': { cal: 1, p: 0, f: 0, c: 0, price: 2, defaultWeight: 200 },
+  'кофе с молоком': { cal: 35, p: 1.5, f: 1.5, c: 3, price: 15, defaultWeight: 200 },
+  'соус': { cal: 300, p: 1, f: 30, c: 5, price: 30, defaultWeight: 30 },
+  'майонез': { cal: 600, p: 1, f: 65, c: 2, price: 20, defaultWeight: 30 },
+  'кетчуп': { cal: 100, p: 1, f: 0, c: 25, price: 15, defaultWeight: 30 },
+  'печенье': { cal: 450, p: 6, f: 20, c: 65, price: 30, unitWeight: 15 },
+  'шоколад': { cal: 550, p: 5, f: 35, c: 55, price: 80, unitWeight: 20 },
+  'конфета': { cal: 400, p: 3, f: 15, c: 70, price: 50, unitWeight: 10 },
+  'мороженое': { cal: 220, p: 3, f: 12, c: 25, price: 40, defaultWeight: 100 },
+  'пицца': { cal: 270, p: 11, f: 10, c: 33, price: 40, defaultWeight: 300 },
+  'бургер': { cal: 300, p: 15, f: 15, c: 28, price: 50, unitWeight: 250 },
+  'шаурма': { cal: 250, p: 12, f: 12, c: 22, price: 35, unitWeight: 300 },
+  'суп': { cal: 50, p: 2, f: 2, c: 6, price: 15, defaultWeight: 300 },
+  'борщ': { cal: 60, p: 2, f: 2, c: 8, price: 15, defaultWeight: 300 },
+  'сырники': { cal: 250, p: 12, f: 10, c: 30, price: 40, unitWeight: 80 },
+  'блины': { cal: 200, p: 6, f: 8, c: 28, price: 20, unitWeight: 50 },
+  'оладьи': { cal: 220, p: 5, f: 10, c: 28, price: 20, unitWeight: 50 },
+  'рисовая каша': { cal: 100, p: 2, f: 1, c: 20, price: 12, defaultWeight: 250 },
+  'манная каша': { cal: 110, p: 3, f: 2, c: 20, price: 12, defaultWeight: 250 },
 };
 
 const RECIPES = [
@@ -367,28 +369,36 @@ function calculateNorm() {
 
 function parseFoodInput(text) {
   let lower = text.toLowerCase();
-  let grams = 100; 
+  let globalGrams = null; 
+  let quantity = null;
 
+  // 1. Ищем граммы ("200 г", "0.5 кг")
   const weightMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:г|гр|грамм|кг|килограмм|гр\.)/);
   if (weightMatch) {
     let val = parseFloat(weightMatch[1].replace(',', '.'));
     if (weightMatch[0].includes('кг') || weightMatch[0].includes('килограмм')) val *= 1000;
-    grams = val;
+    globalGrams = val;
     lower = lower.replace(weightMatch[0], ' ');
-  } else {
-    const numMatch = lower.match(/(\d+)\s*$/);
-    if (numMatch) {
-      grams = parseInt(numMatch[1]);
-      lower = lower.replace(numMatch[0], ' ');
+  }
+
+  // 2. Ищем штуки ("2 яйца", "1 банан")
+  if (!globalGrams) {
+    const qtyMatch = lower.match(/(\d+)\s*(?:шт|штуки|штук|порции|порция)?/);
+    if (qtyMatch) {
+      quantity = parseInt(qtyMatch[1]);
+      lower = lower.replace(qtyMatch[0], ' ');
     }
   }
 
+  // 3. Очищаем текст
   lower = lower.replace(/[^а-яёa-z\s,]/gi, ' ').replace(/\s+/g, ' ').trim();
 
+  // 4. Разбиваем на ингредиенты
   const parts = lower.split(/,|\s+с\s+|\s+и\s+|\s+со\s+/).map(p => p.trim()).filter(Boolean);
 
   let foundProducts = [];
 
+  // 5. Ищем продукты в базе
   for (const part of parts) {
     let bestMatch = null;
     let maxLen = 0;
@@ -419,12 +429,36 @@ function parseFoodInput(text) {
 
   if (foundProducts.length === 0) return [];
 
-  const weightPerProduct = Math.round(grams / foundProducts.length);
-  
-  return foundProducts.map(prod => ({
-    product: prod,
-    grams: weightPerProduct
-  }));
+  // 6. Считаем вес для каждого продукта
+  let result = [];
+
+  if (globalGrams) {
+    // Если указан общий вес — делим поровну
+    const weightPerProduct = Math.round(globalGrams / foundProducts.length);
+    result = foundProducts.map(prod => ({ product: prod, grams: weightPerProduct }));
+  } else if (quantity) {
+    // Если указано количество — умножаем на вес штуки (или среднюю порцию, если штуки нет)
+    const weightPerProduct = Math.round(quantity / foundProducts.length); // делим количество поровну (например "2 сосиски с макаронами" - странно, но пусть будет)
+    // Но если это штучный товар, умножаем количество на unitWeight
+    result = foundProducts.map(prod => {
+      const db = FOOD_DB[prod];
+      let w;
+      if (db.unitWeight) {
+        w = db.unitWeight * (quantity || 1); // Если указали "2 яйца", умножаем 60г * 2 = 120г
+      } else {
+        w = db.defaultWeight || 100; // Иначе берем среднюю порцию
+      }
+      return { product: prod, grams: w };
+    });
+  } else {
+    // Если ничего не указано — берем среднюю порцию
+    result = foundProducts.map(prod => {
+      const db = FOOD_DB[prod];
+      return { product: prod, grams: db.defaultWeight || 100 };
+    });
+  }
+
+  return result;
 }
 
 function addFood() {
