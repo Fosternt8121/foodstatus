@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Питание">
+<meta name="theme-color" content="#0f0f12">
+<title>Питание</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    background: #0f0f12; color: #fff;
+    padding: max(env(safe-area-inset-top), 12px) 12px max(env(safe-area-inset-bottom), 12px);
+    user-select: none; -webkit-user-select: none; font-size: 16px;
+  }
+  h1 { font-size: 22px; font-weight: 700; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .header .settings-btn {
+    background: #1c1c22; border: none; color: #fff;
+    width: 42px; height: 42px; border-radius: 12px; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .norms-card {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  }
+  .norms-title { font-size: 13px; opacity: 0.85; margin-bottom: 8px; }
+  .norms-values { display: flex; justify-content: space-between; text-align: center; }
+  .norm-item { flex: 1; }
+  .norm-item .nlabel { font-size: 10px; opacity: 0.8; text-transform: uppercase; }
+  .norm-item .nvalue { font-size: 18px; font-weight: 800; margin-top: 2px; }
+  .norm-item .nsub { font-size: 11px; opacity: 0.7; }
+  .progress-card { background: #1c1c22; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .progress-row { margin-bottom: 10px; }
+  .progress-row:last-child { margin-bottom: 0; }
+  .progress-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .progress-head .plabel { color: #aaa; }
+  .progress-head .pval { font-weight: 600; }
+  .progress-head .pval.over { color: #fca5a5; }
+  .progress-head .pval.ok { color: #4ade80; }
+  .progress-bar-bg { height: 8px; background: #2a2a32; border-radius: 4px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 4px; transition: width 0.3s; }
+  .progress-bar.cal { background: #f59e0b; }
+  .progress-bar.protein { background: #3b82f6; }
+  .progress-bar.fat { background: #a855f7; }
+  .progress-bar.carb { background: #22c55e; }
+  .progress-bar.over { background: #ef4444; }
+  .input-card { background: #1c1c22; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .input-card label { font-size: 12px; color: #aaa; margin-bottom: 6px; display: block; }
+  .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .input-row input {
+    flex: 1; padding: 14px; font-size: 15px;
+    background: #2a2a32; border: 1.5px solid #3a3a44; border-radius: 12px;
+    color: #fff; outline: none; -webkit-appearance: none;
+  }
+  .input-row input:focus { border-color: #3b82f6; }
+  .input-row input::placeholder { color: #555; }
+  .add-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 12px;
+    background: #2563eb; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .add-btn:active { background: #1d4ed8; }
+  .hint { font-size: 11px; color: #666; margin-top: 8px; text-align: center; }
+  .advice-card { background: #1c1c22; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .advice-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #fbbf24; }
+  .advice-item { font-size: 13px; line-height: 1.5; color: #ccc; padding: 8px 0; border-bottom: 1px solid #2a2a32; }
+  .advice-item:last-child { border-bottom: none; }
+  .advice-item b { color: #fff; }
+  .recipes-card { background: #1c1c22; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .recipes-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #4ade80; }
+  .recipe-item { padding: 10px 0; border-bottom: 1px solid #2a2a32; }
+  .recipe-item:last-child { border-bottom: none; }
+  .recipe-name { font-size: 14px; font-weight: 600; }
+  .recipe-desc { font-size: 12px; color: #888; margin-top: 2px; }
+  .recipe-macros { font-size: 11px; color: #4ade80; margin-top: 4px; }
+  .recipe-price { font-size: 11px; color: #f59e0b; margin-top: 2px; }
+  .eaten-card { background: #1c1c22; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .eaten-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .eaten-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #2a2a32; }
+  .eaten-item:last-child { border-bottom: none; }
+  .eaten-left { flex: 1; }
+  .eaten-name { font-size: 14px; }
+  .eaten-macros { font-size: 11px; color: #888; margin-top: 2px; }
+  .eaten-right { display: flex; align-items: center; gap: 8px; }
+  .eaten-cal { font-size: 14px; font-weight: 600; color: #f59e0b; }
+  .del-btn { background: #3a1a1a; border: none; color: #fca5a5; width: 28px; height: 28px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  
+  .settings-panel {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    display: none; align-items: center; justify-content: center; z-index: 200;
+    padding: 20px; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  }
+  .settings-panel.show { display: flex; }
+  .settings-box {
+    background: #1c1c22; border-radius: 20px; padding: 20px; width: 100%; max-width: 360px;
+    max-height: 85vh; overflow-y: auto; border: 1px solid #2a2a32;
+  }
+  .settings-box h2 { font-size: 18px; margin-bottom: 16px; text-align: center; }
+  .settings-field { margin-bottom: 12px; }
+  .settings-field label { font-size: 12px; color: #aaa; display: block; margin-bottom: 4px; }
+  .settings-field input, .settings-field select {
+    width: 100%; padding: 12px; font-size: 15px;
+    background: #2a2a32; border: 1.5px solid #3a3a44; border-radius: 10px;
+    color: #fff; outline: none;
+  }
+  .settings-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .settings-actions button { flex: 1; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .btn-save { background: #2563eb; color: #fff; }
+  .btn-close { background: #2a2a32; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🥗 Питание</h1>
+  <button class="settings-btn" onclick="openSettings()">⚙</button>
+</div>
+
+<div class="norms-card">
+  <div class="norms-title">Твоя норма на сегодня</div>
+  <div class="norms-values">
+    <div class="norm-item">
+      <div class="nlabel">Ккал</div>
+      <div class="nvalue" id="normCal">—</div>
+    </div>
+    <div class="norm-item">
+      <div class="nlabel">Белки</div>
+      <div class="nvalue" id="normProtein">—</div>
+      <div class="nsub">г</div>
+    </div>
+    <div class="norm-item">
+      <div class="nlabel">Жиры</div>
+      <div class="nvalue" id="normFat">—</div>
+      <div class="nsub">г</div>
+    </div>
+    <div class="norm-item">
+      <div class="nlabel">Углеводы</div>
+      <div class="nvalue" id="normCarb">—</div>
+      <div class="nsub">г</div>
+    </div>
+  </div>
+</div>
+
+<div class="progress-card">
+  <div class="progress-row">
+    <div class="progress-head"><span class="plabel">Калории</span><span class="pval" id="progCal">0 / —</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar cal" id="barCal" style="width:0%"></div></div>
+  </div>
+  <div class="progress-row">
+    <div class="progress-head"><span class="plabel">Белки</span><span class="pval" id="progProtein">0 / — г</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar protein" id="barProtein" style="width:0%"></div></div>
+  </div>
+  <div class="progress-row">
+    <div class="progress-head"><span class="plabel">Жиры</span><span class="pval" id="progFat">0 / — г</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar fat" id="barFat" style="width:0%"></div></div>
+  </div>
+  <div class="progress-row">
+    <div class="progress-head"><span class="plabel">Углеводы</span><span class="pval" id="progCarb">0 / — г</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar carb" id="barCarb" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="input-card">
+  <label>Что съел?</label>
+  <div class="input-row">
+    <input type="text" id="foodInput" placeholder="Например: гречка с курицей 250 г" onkeydown="if(event.key==='Enter')addFood()">
+  </div>
+  <button class="add-btn" onclick="addFood()">Добавить</button>
+  <div class="hint">Пиши название и примерный вес. Примеры: «два яйца», «творог 200 г», «кофе с молоком»</div>
+</div>
+
+<div class="advice-card">
+  <div class="advice-title">💡 Советы</div>
+  <div id="adviceList"><div class="advice-item">Добавь еду, чтобы получить советы</div></div>
+</div>
+
+<div class="recipes-card">
+  <div class="recipes-title">🍳 Дешёвые рецепты (цены Eurospar)</div>
+  <div id="recipesList"></div>
+</div>
+
+<div class="eaten-card">
+  <div class="eaten-title">Съедено сегодня</div>
+  <div id="eatenList"><div style="text-align:center; color:#666; padding:20px 0; font-size:14px;">Пока пусто</div></div>
+</div>
+
+<!-- Настройки -->
+<div class="settings-panel" id="settingsPanel" onclick="if(event.target===this)closeSettings()">
+  <div class="settings-box">
+    <h2>Настройки профиля</h2>
+    <div class="settings-field">
+      <label>Вес (кг)</label>
+      <input type="number" id="setWeight" value="70">
+    </div>
+    <div class="settings-field">
+      <label>Рост (см)</label>
+      <input type="number" id="setHeight" value="175">
+    </div>
+    <div class="settings-field">
+      <label>Возраст</label>
+      <input type="number" id="setAge" value="25">
+    </div>
+    <div class="settings-field">
+      <label>Пол</label>
+      <select id="setGender">
+        <option value="male">Мужской</option>
+        <option value="female">Женский</option>
+      </select>
+    </div>
+    <div class="settings-field">
+      <label>Цель</label>
+      <select id="setGoal">
+        <option value="lose">Похудеть (−20%)</option>
+        <option value="maintain" selected>Поддерживать</option>
+        <option value="gain">Набрать (+15%)</option>
+      </select>
+    </div>
+    <div class="settings-actions">
+      <button class="btn-close" onclick="closeSettings()">Отмена</button>
+      <button class="btn-save" onclick="saveSettings()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ БАЗА ПРОДУКТОВ (на 100 г) ============
+// cal, p, f, c, price (ориентировочная цена за 100 г в Eurospar, ₽)
+const FOOD_DB = {
+  'гречка': { cal: 110, p: 4, f: 1, c: 20, price: 12 },
+  'гречка отварная': { cal: 110, p: 4, f: 1, c: 20, price: 12 },
+  'рис': { cal: 130, p: 2.5, f: 0.3, c: 28, price: 15 },
+  'рис отварной': { cal: 130, p: 2.5, f: 0.3, c: 28, price: 15 },
+  'макароны': { cal: 150, p: 5, f: 1, c: 30, price: 13 },
+  'макароны отварные': { cal: 150, p: 5, f: 1, c: 30, price: 13 },
+  'картофель': { cal: 80, p: 2, f: 0.4, c: 17, price: 5 },
+  'картошка': { cal: 80, p: 2, f: 0.4, c: 17, price: 5 },
+  'овсянка': { cal: 100, p: 3, f: 2, c: 17, price: 10 },
+  'овсяная каша': { cal: 100, p: 3, f: 2, c: 17, price: 10 },
+  'хлеб': { cal: 250, p: 8, f: 2, c: 48, price: 20 },
+  'хлеб белый': { cal: 250, p: 8, f: 2, c: 48, price: 20 },
+  'хлеб ржаной': { cal: 190, p: 6.5, f: 1, c: 40, price: 18 },
+  'курица': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
+  'куриная грудка': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
+  'куриное филе': { cal: 165, p: 31, f: 3.6, c: 0, price: 35 },
+  'куриное бедро': { cal: 180, p: 25, f: 8, c: 0, price: 25 },
+  'индейка': { cal: 150, p: 29, f: 3, c: 0, price: 40 },
+  'говядина': { cal: 200, p: 26, f: 10, c: 0, price: 50 },
+  'свинина': { cal: 260, p: 26, f: 17, c: 0, price: 40 },
+  'рыба': { cal: 140, p: 20, f: 6, c: 0, price: 30 },
+  'лосось': { cal: 200, p: 20, f: 13, c: 0, price: 80 },
+  'минтай': { cal: 80, p: 17, f: 1, c: 0, price: 20 },
+  'яйцо': { cal: 78, p: 6, f: 5, c: 1, price: 10 },
+  'яйца': { cal: 78, p: 6, f: 5, c: 1, price: 10 },
+  'творог': { cal: 100, p: 18, f: 1, c: 3, price: 35 },
+  'творог 5%': { cal: 120, p: 17, f: 5, c: 3, price: 40 },
+  'сыр': { cal: 350, p: 25, f: 27, c: 0, price: 90 },
+  'молоко': { cal: 60, p: 3, f: 3.2, c: 4.7, price: 10 },
+  'кефир': { cal: 55, p: 3, f: 3, c: 4, price: 10 },
+  'йогурт': { cal: 80, p: 5, f: 3, c: 8, price: 25 },
+  'овощи': { cal: 30, p: 1.5, f: 0.3, c: 5, price: 8 },
+  'салат': { cal: 20, p: 1, f: 0.2, c: 3, price: 15 },
+  'огурец': { cal: 15, p: 0.8, f: 0.1, c: 3, price: 8 },
+  'помидор': { cal: 20, p: 0.8, f: 0.2, c: 4, price: 10 },
+  'капуста': { cal: 28, p: 1.8, f: 0.1, c: 5, price: 5 },
+  'морковь': { cal: 35, p: 1.3, f: 0.1, c: 7, price: 5 },
+  'лук': { cal: 40, p: 1.7, f: 0.1, c: 9, price: 5 },
+  'брокколи': { cal: 34, p: 2.8, f: 0.4, c: 7, price: 25 },
+  'яблоко': { cal: 52, p: 0.4, f: 0.2, c: 14, price: 15 },
+  'банан': { cal: 96, p: 1.5, f: 0.2, c: 21, price: 15 },
+  'апельсин': { cal: 47, p: 0.9, f: 0.1, c: 12, price: 15 },
+  'груша': { cal: 57, p: 0.4, f: 0.1, c: 15, price: 15 },
+  'масло': { cal: 748, p: 0.6, f: 82.5, c: 0.9, price: 100 },
+  'масло сливочное': { cal: 748, p: 0.6, f: 82.5, c: 0.9, price: 100 },
+  'масло растительное': { cal: 900, p: 0, f: 100, c: 0, price: 15 },
+  'сахар': { cal: 400, p: 0, f: 0, c: 100, price: 8 },
+  'кофе': { cal: 2, p: 0.1, f: 0, c: 0, price: 5 },
+  'чай': { cal: 1, p: 0, f: 0, c: 0, price: 2 },
+  'кофе с молоком': { cal: 35, p: 1.5, f: 1.5, c: 3, price: 15 },
+  'соус': { cal: 300, p: 1, f: 30, c: 5, price: 30 },
+  'майонез': { cal: 600, p: 1, f: 65, c: 2, price: 20 },
+  'колбаса': { cal: 300, p: 13, f: 27, c: 2, price: 50 },
+  'сосиски': { cal: 260, p: 11, f: 23, c: 2, price: 40 },
+  'печенье': { cal: 450, p: 6, f: 20, c: 65, price: 30 },
+  'шоколад': { cal: 550, p: 5, f: 35, c: 55, price: 80 },
+  'конфета': { cal: 400, p: 3, f: 15, c: 70, price: 50 },
+  'мороженое': { cal: 220, p: 3, f: 12, c: 25, price: 40 },
+  'пицца': { cal: 270, p: 11, f: 10, c: 33, price: 40 },
+  'бургер': { cal: 300, p: 15, f: 15, c: 28, price: 50 },
+  'шаурма': { cal: 250, p: 12, f: 12, c: 22, price: 35 },
+  'суп': { cal: 50, p: 2, f: 2, c: 6, price: 15 },
+  'борщ': { cal: 60, p: 2, f: 2, c: 8, price: 15 },
+};
+
+// ============ РЕЦЕПТЫ (с ценами Eurospar) ============
+const RECIPES = [
+  { name: 'Омлет с овощами', desc: '2 яйца (20₽) + помидор (15₽) + масло (5₽). 5 минут.', macros: '~250 ккал, 14г белка', price: '~40 ₽' },
+  { name: 'Гречка с куриной грудкой', desc: '100г гречки (12₽) + 150г грудки (52₽). Варить 15 мин.', macros: '~350 ккал, 35г белка', price: '~64 ₽' },
+  { name: 'Творог с бананом', desc: '200г творога (70₽) + банан (15₽). Без готовки.', macros: '~300 ккал, 20г белка', price: '~85 ₽' },
+  { name: 'Суп из капусты и картошки', desc: 'Капуста (10₽), картошка (10₽), морковь (5₽), лук (5₽). Варить 20 мин.', macros: '~150 ккал, 5г белка', price: '~30 ₽' },
+  { name: 'Рис с минтаем', desc: '100г риса (15₽) + 200г минтая (40₽). Запечь или пожарить.', macros: '~300 ккал, 25г белка', price: '~55 ₽' },
+  { name: 'Салат: капуста + морковь + масло', desc: 'Капуста (10₽), морковь (5₽), ложка масла (5₽).', macros: '~100 ккал, 2г белка', price: '~20 ₽' },
+];
+
+// ============ ЛОГИКА ПРИЛОЖЕНИЯ ============
+
+// Загрузка данных
+let settings = JSON.parse(localStorage.getItem('food_settings')) || null;
+let todayFood = JSON.parse(localStorage.getItem('food_today')) || [];
+let todayDate = new Date().toISOString().split('T')[0];
+
+// Сброс еды при смене дня
+if (localStorage.getItem('food_date') !== todayDate) {
+  todayFood = [];
+  localStorage.setItem('food_today', JSON.stringify(todayFood));
+  localStorage.setItem('food_date', todayDate);
+}
+
+// Нормы
+let norm = { cal: 0, p: 0, f: 0, c: 0 };
+
+function calculateNorm() {
+  if (!settings) return;
+  const { weight, height, age, gender, goal } = settings;
+  
+  // Формула Миффлина-Сан Жеора
+  let bmr = 10 * weight + 6.25 * height - 5 * age;
+  bmr += gender === 'male' ? 5 : -161;
+  
+  // Коэффициент активности (средний 1.375)
+  let tdee = bmr * 1.375;
+  
+  // Корректировка под цель
+  if (goal === 'lose') tdee *= 0.8;
+  else if (goal === 'gain') tdee *= 1.15;
+  
+  norm.cal = Math.round(tdee);
+  // БЖУ: 30/25/45
+  norm.p = Math.round((norm.cal * 0.3) / 4);
+  norm.f = Math.round((norm.cal * 0.25) / 9);
+  norm.c = Math.round((norm.cal * 0.45) / 4);
+
+  // Отображение норм
+  document.getElementById('normCal').textContent = norm.cal;
+  document.getElementById('normProtein').textContent = norm.p;
+  document.getElementById('normFat').textContent = norm.f;
+  document.getElementById('normCarb').textContent = norm.c;
+  
+  updateProgress();
+}
+
+// Парсер ввода
+function parseFoodInput(text) {
+  const lower = text.toLowerCase();
+  let grams = 100; // по умолчанию
+  
+  // Ищем вес (число + г/гр/грамм)
+  const weightMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(?:г|гр|грамм|кг|килограмм)/);
+  if (weightMatch) {
+    let val = parseFloat(weightMatch[1].replace(',', '.'));
+    if (lower.includes('кг') || lower.includes('килограмм')) val *= 1000;
+    grams = val;
+  } else {
+    // Ищем просто число в конце (например "гречка 200")
+    const numMatch = lower.match(/(\d+)$/);
+    if (numMatch) grams = parseInt(numMatch[1]);
+  }
+  
+  // Ищем продукт в базе (самое длинное совпадение)
+  let foundProduct = null;
+  let maxLen = 0;
+  
+  const cleanText = lower.replace(/\d+(?:[.,]\d+)?\s*(?:г|гр|грамм|кг|килограмм)?/g, '').trim();
+  
+  for (const key of Object.keys(FOOD_DB)) {
+    if (cleanText.includes(key) && key.length > maxLen) {
+      foundProduct = key;
+      maxLen = key.length;
+    }
+  }
+  
+  // Если не нашли точное — ищем по словам
+  if (!foundProduct) {
+    const words = cleanText.split(/\s+/);
+    for (const word of words) {
+      for (const key of Object.keys(FOOD_DB)) {
+        if (key.includes(word) && word.length > 2) {
+          foundProduct = key;
+          break;
+        }
+      }
+      if (foundProduct) break;
+    }
+  }
+  
+  return { product: foundProduct, grams, original: text };
+}
+
+function addFood() {
+  const input = document.getElementById('foodInput');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  const parsed = parseFoodInput(text);
+  
+  if (!parsed.product) {
+    // Если не нашли продукт, добавляем как "Другое" с 100 ккал
+    const item = {
+      name: text,
+      grams: parsed.grams,
+      cal: Math.round(parsed.grams * 1), // примерно
+      p: 0, f: 0, c: 0,
+      price: 0
+    };
+    todayFood.push(item);
+    input.value = '';
+    saveAndRender();
+    return;
+  }
+  
+  const db = FOOD_DB[parsed.product];
+  const k = parsed.grams / 100;
+  
+  const item = {
+    name: parsed.product.charAt(0).toUpperCase() + parsed.product.slice(1),
+    grams: parsed.grams,
+    cal: Math.round(db.cal * k),
+    p: +(db.p * k).toFixed(1),
+    f: +(db.f * k).toFixed(1),
+    c: +(db.c * k).toFixed(1),
+    price: +(db.price * k).toFixed(1)
+  };
+  
+  todayFood.push(item);
+  input.value = '';
+  saveAndRender();
+}
+
+function deleteFood(index) {
+  todayFood.splice(index, 1);
+  saveAndRender();
+}
+
+function saveAndRender() {
+  localStorage.setItem('food_today', JSON.stringify(todayFood));
+  updateProgress();
+  renderEaten();
+  renderAdvice();
+}
+
+function updateProgress() {
+  let totalCal = 0, totalP = 0, totalF = 0, totalC = 0;
+  todayFood.forEach(item => {
+    totalCal += item.cal;
+    totalP += item.p;
+    totalF += item.f;
+    totalC += item.c;
+  });
+  
+  // Калории
+  const calPct = Math.min(100, Math.round((totalCal / norm.cal) * 100));
+  document.getElementById('progCal').textContent = `${totalCal} / ${norm.cal}`;
+  const barCal = document.getElementById('barCal');
+  barCal.style.width = calPct + '%';
+  barCal.className = 'progress-bar cal' + (totalCal > norm.cal ? ' over' : '');
+  document.getElementById('progCal').className = 'pval' + (totalCal > norm.cal ? ' over' : '');
+  
+  // Белки
+  const pPct = Math.min(100, Math.round((totalP / norm.p) * 100));
+  document.getElementById('progProtein').textContent = `${Math.round(totalP)} / ${norm.p} г`;
+  const barP = document.getElementById('barProtein');
+  barP.style.width = pPct + '%';
+  barP.className = 'progress-bar protein' + (totalP > norm.p ? ' over' : '');
+  document.getElementById('progProtein').className = 'pval' + (totalP > norm.p ? ' over' : (totalP >= norm.p * 0.8 ? ' ok' : ''));
+  
+  // Жиры
+  const fPct = Math.min(100, Math.round((totalF / norm.f) * 100));
+  document.getElementById('progFat').textContent = `${Math.round(totalF)} / ${norm.f} г`;
+  const barF = document.getElementById('barFat');
+  barF.style.width = fPct + '%';
+  barF.className = 'progress-bar fat' + (totalF > norm.f ? ' over' : '');
+  document.getElementById('progFat').className = 'pval' + (totalF > norm.f ? ' over' : '');
+  
+  // Углеводы
+  const cPct = Math.min(100, Math.round((totalC / norm.c) * 100));
+  document.getElementById('progCarb').textContent = `${Math.round(totalC)} / ${norm.c} г`;
+  const barC = document.getElementById('barCarb');
+  barC.style.width = cPct + '%';
+  barC.className = 'progress-bar carb' + (totalC > norm.c ? ' over' : '');
+  document.getElementById('progCarb').className = 'pval' + (totalC > norm.c ? ' over' : '');
+}
+
+function renderEaten() {
+  const list = document.getElementById('eatenList');
+  if (todayFood.length === 0) {
+    list.innerHTML = '<div style="text-align:center; color:#666; padding:20px 0; font-size:14px;">Пока пусто</div>';
+    return;
+  }
+  list.innerHTML = '';
+  todayFood.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'eaten-item';
+    div.innerHTML = `
+      <div class="eaten-left">
+        <div class="eaten-name">${item.name} <span style="color:#666; font-size:11px;">${item.grams}г</span></div>
+        <div class="eaten-macros">Б:${item.p} Ж:${item.f} У:${item.c} · ${item.price}₽</div>
+      </div>
+      <div class="eaten-right">
+        <div class="eaten-cal">${item.cal} ккал</div>
+        <button class="del-btn" onclick="deleteFood(${i})">✕</button>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+function renderAdvice() {
+  const list = document.getElementById('adviceList');
+  let totalCal = 0, totalP = 0, totalF = 0, totalC = 0;
+  todayFood.forEach(item => {
+    totalCal += item.cal;
+    totalP += item.p;
+    totalF += item.f;
+    totalC += item.c;
+  });
+  
+  const advice = [];
+  
+  if (todayFood.length === 0) {
+    list.innerHTML = '<div class="advice-item">Добавь еду, чтобы получить советы</div>';
+    return;
+  }
+  
+  // Калории
+  if (totalCal > norm.cal) {
+    advice.push(`<div class="advice-item">🚨 Калорий перебор: <b>${totalCal} из ${norm.cal}</b>. На ужин лучше что-то лёгкое (салат, творог, кефир).</div>`);
+  } else if (totalCal < norm.cal * 0.5) {
+    advice.push(`<div class="advice-item">🍽 Калорий пока мало (${totalCal} из ${norm.cal}). Не забывай есть, иначе замедлится метаболизм.</div>`);
+  }
+  
+  // Белки
+  if (totalP < norm.p * 0.7) {
+    advice.push(`<div class="advice-item">💪 Белка маловато (${Math.round(totalP)}г из ${norm.p}г). Добавь яйца, творог или куриную грудку. Это дешёвые источники белка.</div>`);
+  } else if (totalP > norm.p * 1.2) {
+    advice.push(`<div class="advice-item">🥩 Белка много (${Math.round(totalP)}г). Это не страшно, но не забывай про воду и овощи.</div>`);
+  }
+  
+  // Жиры
+  if (totalF > norm.f * 1.1) {
+    advice.push(`<div class="advice-item">🧈 Жиров перебор (${Math.round(totalF)}г из ${norm.f}г). Убери майонез, масло и колбасу в пользу овощей.</div>`);
+  }
+  
+  // Углеводы
+  if (totalC > norm.c * 1.1) {
+    advice.push(`<div class="advice-item">🍚 Углеводов много (${Math.round(totalC)}г из ${norm.c}г). Попробуй заменить хлеб/макароны на гречку или овощи.</div>`);
+  }
+  
+  // Овощи
+  const hasVeggies = todayFood.some(item => ['овощи', 'салат', 'огурец', 'помидор', 'капуста', 'морковь', 'брокколи'].some(k => item.name.toLowerCase().includes(k)));
+  if (!hasVeggies) {
+    advice.push(`<div class="advice-item">🥦 Сегодня нет овощей. Добавь хотя бы салат из капусты и моркови — это дешево (~20₽) и помогает пищеварению.</div>`);
+  }
+  
+  // Вода (напоминание)
+  advice.push(`<div class="advice-item">💧 Не забудь выпить стакан воды перед следующим приёмом пищи.</div>`);
+  
+  list.innerHTML = advice.join('');
+}
+
+function renderRecipes() {
+  const list = document.getElementById('recipesList');
+  list.innerHTML = RECIPES.map(r => `
+    <div class="recipe-item">
+      <div class="recipe-name">${r.name}</div>
+      <div class="recipe-desc">${r.desc}</div>
+      <div class="recipe-macros">${r.macros}</div>
+      <div class="recipe-price">💰 ${r.price}</div>
+    </div>
+  `).join('');
+}
+
+// ============ НАСТРОЙКИ ============
+
+function openSettings() {
+  document.getElementById('setWeight').value = settings.weight;
+  document.getElementById('setHeight').value = settings.height;
+  document.getElementById('setAge').value = settings.age;
+  document.getElementById('setGender').value = settings.gender;
+  document.getElementById('setGoal').value = settings.goal;
+  document.getElementById('settingsPanel').classList.add('show');
+}
+
+function closeSettings() {
+  document.getElementById('settingsPanel').classList.remove('show');
+}
+
+function saveSettings() {
+  const w = parseFloat(document.getElementById('setWeight').value);
+  const h = parseFloat(document.getElementById('setHeight').value);
+  const a = parseInt(document.getElementById('setAge').value);
+  const g = document.getElementById('setGender').value;
+  const goal = document.getElementById('setGoal').value;
+  
+  if (!w || !h || !a) { alert('Заполни все поля'); return; }
+  
+  settings = { weight: w, height: h, age: a, gender: g, goal };
+  localStorage.setItem('food_settings', JSON.stringify(settings));
+  calculateNorm();
+  closeSettings();
+}
+
+// ============ ИНИЦИАЛИЗАЦИЯ ============
+
+function init() {
+  renderRecipes();
+  renderEaten();
+  renderAdvice();
+  
+  if (!settings) {
+    // Первый запуск — просим данные
+    document.getElementById('settingsPanel').classList.add('show');
+    // Ставим дефолтные значения
+    document.getElementById('setWeight').value = 70;
+    document.getElementById('setHeight').value = 175;
+    document.getElementById('setAge').value = 25;
+  } else {
+    calculateNorm();
+    updateProgress();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
